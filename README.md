@@ -47,6 +47,35 @@ Verify that PyTorch can use CUDA before starting the detector:
 
 For a speed-focused trial, use `--imgsz 512`; smaller inference size can improve speed but may reduce detection of small objects. The laptop GPU has 4 GB VRAM, so keep the nano model and batch size of one for this webcam workflow. Actual FPS depends on power mode, thermals, camera, and other running GPU workloads; measure it on the target machine rather than assuming a benchmark.
 
+## Hand gesture recognition
+
+Gesture recognition is a separate webcam program and does not connect to Jarvis or trigger any system actions. It uses MediaPipe's pretrained Gesture Recognizer and shows hand landmarks plus a gesture label after the same gesture is stable across several frames. It recognizes the built-in static gestures: Open Palm, Closed Fist, Pointing Up, Thumb Down, Thumb Up, Victory, and I Love You. Swipe and other moving gestures are not included yet.
+
+Install the requirements and run:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe gesture_webcam.py
+```
+
+On first launch, the MediaPipe `.task` model downloads to your local application cache, outside the Git repository. The default is `--delegate gpu`; if GPU initialization fails, the program reports the error and does not silently switch to CPU. Use `--delegate auto` only if you explicitly want CPU fallback, or `--delegate cpu` to force CPU. On Windows, MediaPipe's Python GPU delegate uses Direct3D 12 rather than PyTorch CUDA. Press **q** or **Esc** to quit.
+
+Useful options:
+
+```powershell
+.\.venv\Scripts\python.exe gesture_webcam.py --camera 0 --max-hands 2 --threshold 0.70 --stable-frames 4 --delegate gpu
+```
+
+### Teach a custom static gesture
+
+Run teaching mode with the name you want, hold the pose, and tap **C** to save each example. Capture at least 20 examples with small changes in hand angle/distance, then press **q**. Repeat this for every gesture name.
+
+```powershell
+.\.venv\Scripts\python.exe gesture_webcam.py --teach "peace sign sideways" --delegate gpu
+```
+
+Teaching uses normalized hand landmarks and a small nearest-example classifier; it does not retrain the MediaPipe model. Your custom examples are saved as `custom_gestures.json` under `%LOCALAPPDATA%\RealTimeObjectDetector`, outside the Git repository. On normal launch, built-in and custom static gestures are recognized; if a custom gesture is not being matched reliably, adjust `--custom-distance` (default `0.16`) or capture more varied examples. Motion gestures such as swipes still need a separate temporal-recognition phase.
+
 ## What the project demonstrates
 
 1. Capturing frames from a webcam with OpenCV.
