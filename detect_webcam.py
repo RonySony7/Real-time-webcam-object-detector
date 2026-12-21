@@ -17,12 +17,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--confidence", type=float, default=0.35, help="minimum confidence from 0 to 1")
     parser.add_argument("--width", type=int, default=640, help="requested webcam width")
     parser.add_argument("--height", type=int, default=480, help="requested webcam height")
-    parser.add_argument("--device", default=None, help="inference device, e.g. cpu, 0, or mps")
+    parser.add_argument("--device", default="0", help="inference device (default: first NVIDIA GPU; use cpu to force CPU)")
+    parser.add_argument("--imgsz", type=int, default=640, help="YOLO inference size (default: 640; lower can be faster)")
+    parser.add_argument("--full-precision", action="store_true", help="disable FP16 inference on supported GPUs")
     args = parser.parse_args()
     if not 0 <= args.confidence <= 1:
         parser.error("--confidence must be between 0 and 1")
     if args.width < 1 or args.height < 1:
         parser.error("--width and --height must be positive")
+    if args.imgsz < 32:
+        parser.error("--imgsz must be at least 32")
     return args
 
 
@@ -57,9 +61,15 @@ def main() -> int:
                 print("Could not read a frame from the webcam.", file=sys.stderr)
                 return 1
 
-            predict_options = {"source": frame, "conf": args.confidence, "verbose": False}
-            if args.device is not None:
-                predict_options["device"] = args.device
+            predict_options = {
+                "source": frame,
+                "conf": args.confidence,
+                "verbose": False,
+                "device": args.device,
+                "imgsz": args.imgsz,
+            }
+            if not args.full_precision:
+                predict_options["quantize"] = 16
             result = model.predict(**predict_options)[0]
             annotated = result.plot()
 
